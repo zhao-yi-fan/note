@@ -16,12 +16,17 @@ export default defineUserConfig({
   ],
   bundler: viteBundler(),
   plugins: [{
-    name: 'waline-public-subpaths',
+    name: 'dependency-public-subpaths',
     // Reco rc.22 imports Waline 2 paths; resolve Waline 3 public exports.
-    alias: {
+    alias: (_app, isServer) => ({
+      // Older VuePress uses relative replacements that Vite 6 cannot prebundle.
+      ...(isServer ? {} : {
+        vue: require.resolve('vue/dist/vue.runtime.esm-bundler.js'),
+        'vue-router': require.resolve('vue-router/dist/vue-router.esm-bundler.js'),
+      }),
       '@waline/client/dist/component.mjs': require.resolve('@waline/client/component'),
       '@waline/client/dist/waline.css': require.resolve('@waline/client/waline.css'),
-    },
+    }),
   }],
   theme: recoTheme({
     ...themeConfig,

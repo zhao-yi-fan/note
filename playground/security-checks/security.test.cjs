@@ -121,3 +121,43 @@ test('Mongoose 6 retains the chat example model and query APIs', () => {
   assert.equal(query.getOptions().limit, 10);
   mongoose.deleteModel('SecuritySmokeMessage');
 });
+
+test('Koa preserves middleware responses after the security update', async () => {
+  const Koa = load('koa');
+  const app = new Koa();
+  app.use(ctx => { ctx.body = { ok: true }; });
+  const server = await new Promise(resolve => {
+    const instance = app.listen(0, '127.0.0.1', () => resolve(instance));
+  });
+  try {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/`);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { ok: true });
+  } finally {
+    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+});
+
+test('the old bundle analyzer can render its actual report template using EJS 3', async () => {
+  const fs = require('node:fs/promises');
+  const analyzerRoot = path.dirname(load.resolve('webpack-bundle-analyzer/package.json'));
+  const template = await fs.readFile(path.join(analyzerRoot, 'views/viewer.ejs'), 'utf8');
+  const output = load('ejs').render(template, {
+    title: 'security smoke', mode: 'static',
+    chartData: '[]', defaultSizes: 'parsed',
+    enableWebSocket: false,
+    escapeJson: value => JSON.stringify(value).replace(/</g, '\\u003c'),
+    assetContent: () => '/* static viewer asset */',
+  }, { filename: path.join(analyzerRoot, 'views/viewer.ejs') });
+  assert.match(output, /security smoke/);
+});
+
+test('the legacy HTML image loader retains its loader-utils API', () => {
+  const loader = load('html-withimg-loader');
+  const output = loader.call({ query: '', cacheable() {} }, '<img src="./image.png">');
+  assert.match(output, /require\(['"]\.\/image\.png['"]\)/);
+  const utils = load('loader-utils');
+  assert.equal(utils.parseQuery('?name=value').name, 'value');
+  assert.deepEqual(utils.parseQuery(''), {});
+  assert.equal(utils.interpolateName({ resourcePath: '/tmp/image.png' }, '[name].[ext]', {}), 'image.png');
+});

@@ -72,3 +72,35 @@ Waline 3.16.3 超出邮件公告的受影响范围 `<=3.16.2`，上游公告暂�
 | [GHSA-3jxr-9vmj-r5cp](https://github.com/advisories/GHSA-3jxr-9vmj-r5cp) | brace-expansion | 版本升级 |
 | [GHSA-28wg-ghj8-5hjv](https://github.com/advisories/GHSA-28wg-ghj8-5hjv) | nanoid | 版本升级 |
 | [GHSA-2p49-hgcm-8545](https://github.com/advisories/GHSA-2p49-hgcm-8545) | svgo | 局部补丁；维护中的版本同时升级 |
+
+
+## 第二批修复：2026-12-11
+
+以 GitHub 扫描提交 `ebfde10` 后取得的告警为基线，继续处理博客依赖及旧示例中可验证的升级。以下为本地锁文件比对结果，不是推送后的 GitHub 关闭状态：
+
+| 锁文件 | 原未关闭告警 | 升级后不再命中原版本范围 | 仍命中 |
+| --- | ---: | ---: | ---: |
+| `package-lock.json` | 104 | 87 | 17 |
+| `playground/pnpm-lock.yaml` | 246 | 50 | 196 |
+
+这 137 条中包含 12 条严重告警（博客 3 条、playground 锁文件 9 条）。直接依赖清单另更新了 Koa 和 Mongoose；没有用删除历史锁文件或手动关闭告警来减少计数。
+
+主要升级：`cross-spawn` 6.0.7 / 7.1.1、`proxy-addr` 2.0.8、`shell-quote` 1.9.0、`form-data` 各维护分支、`fast-xml-parser` 4.5.4、Koa 2.16.4、`loader-utils` 1.4.2、EJS 3.1.10、Mongoose 6.13.14，以及 Vite 6.4.4、esbuild 0.25.12、CSS 解析、序列化和构建相关依赖的修复版本。具体版本以两套包管理器配置与锁文件为准。
+
+兼容调整：
+
+- VuePress 旧版 Vite bundler 的客户端 `vue`、`vue-router` 相对别名改为绝对路径；服务端保留原解析方式。仍保留前一批 Waline 公共子路径映射。
+- `loader-utils-1.4.2.patch` 仅恢复旧 0.x 消费者依赖的空查询行为（空字符串/null/undefined 返回空对象）。参数解析与安全修复仍来自 1.4.2，避免继续保留存在原型污染告警的 0.2.17。
+- 为升级后的 CSS selector 消费者、Webpack + esbuild-loader、旧图片 loader、旧 bundle analyzer 的实际 EJS 模板、Koa 响应增加兼容回归。
+
+验证命令增加 `npm run test:security`。Windows 转义回归在 macOS 上直接测试 cross-spawn 的 Windows 转义函数，未声称 Windows 端到端实测。数据库相关测试仍只验证模型与查询 API，未连接 MongoDB。
+
+### 尚未解决
+
+博客依赖仍命中 17 条公告，集中在 `protobufjs@5.0.3`（13 条）、旧 `glob@7`、`uuid@3`、Waline UserList XSS 和 insane：
+
+- `protobufjs@5` 由 LeanCloud SDK 引入，SDK 初始化依赖 `newBuilder().import().build()`、消息的 `toArrayBuffer()` 等旧接口。新版 protobufjs 删除这些接口，不能直接覆盖。保留旧接口的回归测试仅用于防止误升级，不能当成漏洞已修复。[严重公告](https://github.com/advisories/GHSA-xq3m-2v4x-88gg)要求攻击者能控制 schema/descriptor；SDK 当前代码加载的是内置描述，但其他 protobufjs 告警仍未消除。
+- `uuid@3` 的消费者直接导入 `uuid/v4`，新版没有这一子路径；此批只升级使用公开 `v4` 导出的 uuid 8 消费者。旧 glob 与 protobufjs CLI 依赖链相关，一并留待替换旧 SDK 时处理。
+- Waline UserList 与 insane 的当前公告未列出修复版本；不能把已修复的旧 Waline 评论编辑漏洞等同于这些问题也已修复。
+- playground 的 MongoDB 驱动和 Babel 6 traverse 严重告警还在。升级 MongoDB 驱动需要同时迁移 Mongoose 与示例连接选项，并核实 MongoDB 服务端版本；没有把 MongoDB 7 强行覆盖到 Mongoose 6。Babel 6 示例同样需要按教学工程迁移到 Babel 7。
+- 独立的 `playground/backend/express/投票系统/yarn.lock` 尚未更新；本批覆盖的是 npm / pnpm 工作区，不能推断该 Yarn 项目也获得了这些升级。

@@ -1,0 +1,14 @@
+diff --git a/lib/parseQuery.js b/lib/parseQuery.js
+--- a/lib/parseQuery.js
++++ b/lib/parseQuery.js
+@@ -9,6 +9,10 @@
+ };
+ 
+ function parseQuery(query) {
++  // Keep the empty-query behavior expected by legacy 0.x loader consumers.
++  if (query === '' || query === undefined || query === null) {
++    return {};
++  }
+   if (query.substr(0, 1) !== '?') {
+     throw new Error(
+       "A valid query string passed to parseQuery should begin with '?'"
