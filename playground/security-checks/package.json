@@ -1,0 +1,18 @@
+{
+  "name": "@note/security-checks",
+  "private": true,
+  "scripts": {
+    "test": "node --test security.test.cjs"
+  },
+  "devDependencies": {
+    "babel-core": "6.26.3",
+    "babel-preset-env": "1.7.0",
+    "html-minifier": "3.5.21",
+    "http-proxy-middleware-legacy": "npm:http-proxy-middleware@0.19.1",
+    "http-proxy-middleware-v1": "npm:http-proxy-middleware@1.3.1",
+    "image-size": "1.2.1",
+    "mongoose": "6.13.12",
+    "selfsigned": "1.10.14",
+    "svgo": "1.3.2"
+  }
+}

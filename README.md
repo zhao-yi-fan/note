@@ -6,7 +6,7 @@
 
 - VuePress `2.0.0-rc.14`
 - vuepress-theme-reco `2.0.0-rc.22`
-- Node.js `22`
+- Node.js `>=22.13`、npm `>=10`
 - Netlify
 
 ## 本地开发

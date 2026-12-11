@@ -1,0 +1,18 @@
+diff --git a/dist/http-proxy-middleware.js b/dist/http-proxy-middleware.js
+--- a/dist/http-proxy-middleware.js
++++ b/dist/http-proxy-middleware.js
+@@ -67,6 +67,14 @@
+             }
+         };
+         this.handleUpgrade = (req, socket, head) => __awaiter(this, void 0, void 0, function* () {
++            // Backport the 2.0.12 upgrade-socket guard, including unmatched paths.
++            var onSocketError = function () { socket.destroy(); };
++            var releaseSocketGuard = function () {
++              socket.removeListener('error', onSocketError);
++              socket.removeListener('close', releaseSocketGuard);
++            };
++            socket.on('error', onSocketError);
++            socket.once('close', releaseSocketGuard);
+             if (this.shouldProxy(this.config.context, req)) {
+                 const activeProxyOptions = yield this.prepareProxyRequest(req);
+                 this.proxy.ws(req, socket, head, activeProxyOptions);

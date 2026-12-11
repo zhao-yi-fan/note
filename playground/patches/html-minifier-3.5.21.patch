@@ -1,0 +1,15 @@
+diff --git a/src/htmlminifier.js b/src/htmlminifier.js
+--- a/src/htmlminifier.js
++++ b/src/htmlminifier.js
+@@ -901,7 +901,10 @@
+         }
+       }
+       var token = uidAttr + ignoredCustomMarkupChunks.length;
+-      ignoredCustomMarkupChunks.push(/^(\s*)[\s\S]*?(\s*)$/.exec(match));
++      // Backport GHSA-9wmg-23wv-h297 without changing the synchronous API.
++      var leading = match.length - match.trimStart().length;
++      var trailing = leading === match.length ? 0 : match.length - match.trimEnd().length;
++      ignoredCustomMarkupChunks.push([match, match.slice(0, leading), match.slice(match.length - trailing)]);
+       return '\t' + token + '\t';
+     });
+   }

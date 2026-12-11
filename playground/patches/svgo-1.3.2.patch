@@ -1,0 +1,54 @@
+diff --git a/plugins/removeScriptElement.js b/plugins/removeScriptElement.js
+--- a/plugins/removeScriptElement.js
++++ b/plugins/removeScriptElement.js
+@@ -16,8 +16,47 @@
+  *
+  * @author Patrick Klingemann
+  */
++// Backport the maintained plugin's executable-URL and namespace checks to JSAPI.
++// Sources: SVGO 2.8.4 removeScriptElement (MIT), GHSA-w27v-7q3p-w38r.
++var SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
++var HTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
++var groups = require('./_collections').attrsGroups;
++var eventAttrs = [].concat(groups.animationEvent, groups.documentEvent, groups.graphicalEvent);
++
++function isElement(item, local, namespaces) {
++    if (!item.isElem()) return false;
++    if (item.elem === local) return true;
++    var parts = item.elem.split(':');
++    return parts.length === 2 && parts[1] === local &&
++        namespaces.indexOf(item.computedAttr('xmlns:' + parts[0])) !== -1;
++}
++
++function isExecutableUrl(value) {
++    var normalized = value.replace(/[\t\n\r]/g, '').trimStart().toLowerCase();
++    if (/^(javascript|vbscript):/.test(normalized)) return true;
++    if (normalized.indexOf('data:') !== 0) return false;
++    var end = normalized.slice(5).search(/[;,]/);
++    if (end === -1) return false;
++    return ['application/xhtml+xml', 'image/svg+xml', 'text/html']
++        .indexOf(normalized.slice(5, end + 5).trim()) !== -1;
++}
++
+ exports.fn = function(item) {
+-
+-    return !item.isElem('script');
+-
++    if (!item.isElem()) return;
++    if (isElement(item, 'script', [SVG_NAMESPACE, HTML_NAMESPACE])) return false;
++    var foreignObject = false;
++    for (var parent = item; parent; parent = parent.parentNode) {
++        if (isElement(parent, 'foreignObject', [SVG_NAMESPACE])) foreignObject = true;
++    }
++    var anchor = isElement(item, 'a', [SVG_NAMESPACE]);
++    Object.keys(item.attrs || {}).forEach(function(name) {
++        var local = name.slice(name.lastIndexOf(':') + 1).toLowerCase();
++        var value = item.attrs[name].value;
++        if (eventAttrs.indexOf(name) !== -1 ||
++            (foreignObject && (local.indexOf('on') === 0 || local === 'srcdoc')) ||
++            (foreignObject && ['action', 'data', 'formaction', 'href', 'src'].indexOf(local) !== -1 && isExecutableUrl(value)) ||
++            (anchor && local === 'href' && isExecutableUrl(value))) {
++            item.removeAttr(name);
++        }
++    });
+ };
