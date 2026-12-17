@@ -9,6 +9,9 @@ const path = require('node:path');
 test('shell-quote rejects operator objects containing injected newlines', () => {
   const shell = require('shell-quote');
   assert.throws(() => shell.quote([{ op: ';\nprintf injected' }]), TypeError);
+  for (const separator of ['\n', '\r', '\u2028', '\u2029']) {
+    assert.throws(() => shell.quote([{ comment: 'note' }, 'ok', separator + 'next']), TypeError);
+  }
   const args = ['line1\nline2', '$(printf injected)', 'semi;colon', 'trailing\\'];
   const child = spawnSync('/bin/sh', ['-c', `printf '%s\\0' ${shell.quote(args)}`], { encoding: 'utf8' });
   assert.equal(child.status, 0, child.stderr);
@@ -81,11 +84,12 @@ test('Webpack compiles and renders HTML with the updated build dependencies', { 
   }
 });
 
-test('LeanCloud retains its trusted built-in protocol encoding API', () => {
-  // protobufjs 5 is deliberately retained: a direct 7.x override breaks newBuilder().
-  // This compatibility test does not establish that arbitrary schemas are safe.
-  const { Protocols } = require('leancloud-realtime');
-  const command = new Protocols.GenericCommand({ cmd: Protocols.CommandType.echo });
-  const decoded = Protocols.GenericCommand.decode(command.toArrayBuffer());
-  assert.equal(decoded.cmd, command.cmd);
+test('Valine ships its storage client without external SDK imports', async () => {
+  const entry = require.resolve('valine');
+  const { metafile } = await require('esbuild').build({
+    entryPoints: [entry], bundle: true, platform: 'browser', write: false, metafile: true,
+  });
+  assert.deepEqual(Object.keys(metafile.inputs), [path.relative(process.cwd(), entry)]);
+  const { packages } = require('../package-lock.json');
+  assert.equal(Object.keys(packages).some(key => /node_modules\/(leancloud-realtime|protobufjs)$/.test(key)), false);
 });

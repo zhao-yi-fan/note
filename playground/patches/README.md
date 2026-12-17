@@ -104,3 +104,13 @@ Waline 3.16.3 超出邮件公告的受影响范围 `<=3.16.2`，上游公告暂�
 - Waline UserList 与 insane 的当前公告未列出修复版本；不能把已修复的旧 Waline 评论编辑漏洞等同于这些问题也已修复。
 - playground 的 MongoDB 驱动和 Babel 6 traverse 严重告警还在。升级 MongoDB 驱动需要同时迁移 Mongoose 与示例连接选项，并核实 MongoDB 服务端版本；没有把 MongoDB 7 强行覆盖到 Mongoose 6。Babel 6 示例同样需要按教学工程迁移到 Babel 7。
 - 独立的 `playground/backend/express/投票系统/yarn.lock` 尚未更新；本批覆盖的是 npm / pnpm 工作区，不能推断该 Yarn 项目也获得了这些升级。
+
+## 2026-12-17 第三批严重告警
+
+本批更新上节的处理状态。
+
+- #982、#984 将 npm 和 pnpm 的 shell-quote 升至 1.11.0，测试注释后续参数含换行符时拒绝拼接。
+- #962 聊天示例使用 Mongoose 9.11.4 和 MongoDB 驱动 7.8.0，移除旧连接选项。需要 Node.js 20.19+ 和 MongoDB 4.4+。模型测试未连接数据库。
+- #783 投票系统通过 Yarn resolutions 使用 proxy-addr 2.0.8。旧淘宝下载地址证书失效，锁文件改用 npm 官方源。
+- #909 Valine 1.5.1 的浏览器入口已打包存储客户端。仅对该版本用不提供任何导出的本地包替代额外的 leancloud-storage 安装，移除未使用的 realtime 和 protobufjs 5。不要用该包调用 SDK。升级 Valine 时重新检查其入口与依赖。根目录的安全测试验证入口能独立打包，并检查锁文件。
+- #304 将 [Babel 上游修复](https://github.com/babel/babel/commit/b13376b346946e3f62fc0848c1d2a23223314c82) 回移到 babel-traverse 6.26.0。测试覆盖自有方法和继承方法。需要使用 playground 的 pnpm 补丁配置安装，版本扫描仍可能命中。

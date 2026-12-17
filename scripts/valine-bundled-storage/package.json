@@ -1,0 +1,7 @@
+{
+  "name": "@note/valine-bundled-storage",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Valine 1.5.1 ships a standalone UMD bundle. Do not install a second LeanCloud SDK with its unused realtime dependencies.",
+  "exports": {}
+}

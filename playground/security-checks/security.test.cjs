@@ -112,7 +112,7 @@ test('legacy selfsigned certificate generation works with node-forge 1.4.1', () 
   assert.match(certificate.cert, /BEGIN CERTIFICATE/);
 });
 
-test('Mongoose 6 retains the chat example model and query APIs', () => {
+test('Mongoose 9 retains the chat example model and query APIs', () => {
   const mongoose = load('mongoose');
   const Message = mongoose.model('SecuritySmokeMessage', new mongoose.Schema({ username: String, content: String }));
   const message = new Message({ username: 'test', content: 'hello' });
@@ -160,4 +160,17 @@ test('the legacy HTML image loader retains its loader-utils API', () => {
   assert.equal(utils.parseQuery('?name=value').name, 'value');
   assert.deepEqual(utils.parseQuery(''), {});
   assert.equal(utils.interpolateName({ resourcePath: '/tmp/image.png' }, '[name].[ext]', {}), 'image.png');
+});
+
+test('Babel 6 evaluates own Math methods but skips inherited methods', () => {
+  const results = [];
+  load('babel-core').transform("Math.min(2, 3); Math.hasOwnProperty('min');", {
+    babelrc: false,
+    plugins: [() => ({ visitor: {
+      CallExpression(path) { results.push(path.evaluate()); },
+    } })],
+  });
+  assert.equal(results[0].confident, true);
+  assert.equal(results[0].value, 2);
+  assert.equal(results[1].confident, false);
 });
