@@ -174,3 +174,21 @@ test('Babel 6 evaluates own Math methods but skips inherited methods', () => {
   assert.equal(results[0].value, 2);
   assert.equal(results[1].confident, false);
 });
+
+test('Mongoose sanitizes projections and rejects internal filter operators', async () => {
+  const mongoose = new (load('mongoose').Mongoose)();
+  const Profile = mongoose.model('Profile', new mongoose.Schema({
+    name: String,
+    secret: { type: String, select: false },
+  }));
+  // Inspect the projection sent to the driver without needing a running database.
+  const projections = [];
+  Profile.collection.findOne = async (_filter, options) => {
+    projections.push(options.projection);
+    return null;
+  };
+  await Profile.findOne().sanitizeProjection(true).select({ secret: 1 });
+  await Profile.findOne().sanitizeProjection(true).select({ name: { $toString: '$secret' } });
+  assert.deepEqual(projections, [{ secret: 0 }, { name: 1 }]);
+  assert.throws(() => mongoose.sanitizeFilter({ $_internalSchemaXor: [] }), /not allowed/);
+});
